@@ -1,0 +1,47 @@
+
+name: Windows 11 RDP Setup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  configure-rdp:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check Windows Environment
+        shell: powershell
+        run: |
+          Get-ComputerInfo |
+            Select-Object WindowsProductName,
+                          WindowsVersion,
+                          OsArchitecture
+
+      - name: Enable Remote Desktop
+        shell: powershell
+        run: |
+          Set-ItemProperty `
+            -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' `
+            -Name 'fDenyTSConnections' `
+            -Value 0
+
+      - name: Enable Network Level Authentication
+        shell: powershell
+        run: |
+          Set-ItemProperty `
+            -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' `
+            -Name 'UserAuthentication' `
+            -Value 1
+
+      - name: Enable Windows Firewall RDP Rule
+        shell: powershell
+        run: |
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Verify RDP Configuration
+        shell: powershell
+        run: |
+          Get-Service TermService
+          Get-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Write-Output "RDP configuration completed."
+          
